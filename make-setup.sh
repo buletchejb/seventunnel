@@ -8,8 +8,8 @@ cd "$(dirname "$(readlink -f "$0")")"
 # SevenTunnel VPS installer: downloads the files below, then runs Installer/install.sh
 set -euo pipefail
 
-# >>> CHANGE THIS to your public repository <<<
-BASE="${BASE:-https://raw.githubusercontent.com/USERNAME/vps-installer/main}"
+# >>> your public repository (already set) <<<
+BASE="${BASE:-https://raw.githubusercontent.com/buletchejb/seventunnel/main}"
 
 FILES=(
 HEAD
@@ -18,7 +18,7 @@ HEAD
 )
 
 [[ "$(id -u)" == 0 ]] || { echo "Run as root: sudo ./setup.sh" >&2; exit 1; }
-[[ "$BASE" != *USERNAME* ]] || { echo "Edit BASE in setup.sh first (your GitHub username)." >&2; exit 1; }
+[[ "$BASE" != *USERNAME* ]] || { echo "Set BASE in setup.sh first." >&2; exit 1; }
 # a minimal VPS may have neither wget nor curl
 if command -v wget >/dev/null 2>&1; then dl() { wget -q -O "$2" "$1"; }
 elif command -v curl >/dev/null 2>&1; then dl() { curl -fsSL -o "$2" "$1"; }

@@ -1,7 +1,7 @@
 # SlowDNS (dnstt) module (sourced, not run directly)
 install_dnstt() {
   local domain dir="$APP_DIR/dnstt" wan
-  domain="$(ask 'Delegated tunnel domain (e.g. t.example.com); blank = skip' "${DNSTT_DOMAIN:-$(cat "$APP_DIR/dnstt/domain" 2>/dev/null)}")"
+  domain="$(ask 'Delegated tunnel domain (e.g. t.example.com); blank = skip' "${DNSTT_DOMAIN:-$(cat "$APP_DIR/dnstt/domain" 2>/dev/null || true)}")"
   [[ -n "$domain" ]] || { warn "No tunnel domain; SlowDNS skipped."; return 0; }
   [[ "$domain" =~ ^[A-Za-z0-9.-]+$ ]] || { err "Invalid domain."; return 1; }
   systemctl disable --now iodined 2>/dev/null || true

@@ -12,7 +12,8 @@ install_openvpn() {
     port="$(awk '$1=="port"{print $2}' "$OVPN_DIR/server.conf")"
     proto="$(awk '$1=="proto"{print $2}' "$OVPN_DIR/server.conf")"
   fi
-  apt_install openvpn easy-rsa
+  # no recommended packages: they pull pcscd (smart cards), whose service fails on a VPS and prints errors
+  apt_install --no-install-recommends openvpn easy-rsa
   install -d -m 755 "$OVPN_DIR"
   install -d -m 700 "$RSA_DIR"
 

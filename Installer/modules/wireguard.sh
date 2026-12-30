@@ -19,7 +19,7 @@ wg_write_config() {
   install -m 600 "$tmp" "$WG_DIR/wg0.conf"
   rm -f "$tmp"
   if systemctl is-active --quiet wg-quick@wg0; then
-    wg syncconf wg0 <(wg-quick strip wg0)
+    wg syncconf wg0 <(wg-quick strip wg0) || { warn "wg syncconf failed; restarting wg-quick@wg0 instead."; systemctl restart wg-quick@wg0; }
   else
     systemctl restart wg-quick@wg0
   fi

@@ -5,7 +5,11 @@ xray_check_and_restart() {
     rm -f "$candidate"; err "Xray rejected the new config; nothing changed."; return 1
   fi
   [[ -f "$XRAY_CONF" ]] && cp -a "$XRAY_CONF" "$XRAY_CONF.bak"
-  install -m 640 -o root -g nogroup "$candidate" "$XRAY_CONF"
+  # the group of the user that runs the xray service (nobody / xray / ...): a fixed "nogroup" gave "permission denied"
+  local u g
+  u="$(systemctl show -p User --value xray 2>/dev/null || true)"; [[ -n "$u" ]] || u=root
+  g="$(id -gn "$u" 2>/dev/null || echo root)"
+  install -m 640 -o root -g "$g" "$candidate" "$XRAY_CONF"
   rm -f "$candidate"
   systemctl enable xray
   systemctl restart xray

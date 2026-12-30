@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # >>> CHANGE THIS to your public repository <<<
-BASE="${BASE:-https://raw.githubusercontent.com/USERNAME/vps-installer/main}"
+BASE="${BASE:-https://raw.githubusercontent.com/buletchejb/seventunnel/main}"
 
 FILES=(
   Installer/commands/add-all

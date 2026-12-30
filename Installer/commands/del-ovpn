@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+IFS=$'\n\t'
+BASE="$(dirname "$(dirname "$(readlink -f "$0")")")"
+. "$BASE/lib/common.sh"
+. "$BASE/modules/openvpn.sh"
+. "$BASE/modules/ovpntunnel.sh"
+init_command
+revoke_ovpn_client

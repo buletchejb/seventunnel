@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+IFS=$'\n\t'
+BASE="$(dirname "$(dirname "$(readlink -f "$0")")")"
+. "$BASE/lib/common.sh"
+. "$BASE/modules/trojan.sh"
+init_command
+add_trojan_client

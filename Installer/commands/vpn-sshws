@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Tests OpenVPN over SSH over WebSocket: services, the 127.0.0.1:1195 listener, sshd forwarding, the WebSocket door.
+set -Eeuo pipefail
+IFS=$'\n\t'
+BASE="$(dirname "$(dirname "$(readlink -f "$0")")")"
+. "$BASE/lib/common.sh"
+. "$BASE/modules/ovpnsshws.sh"
+need_root
+check_ovpn_sshws

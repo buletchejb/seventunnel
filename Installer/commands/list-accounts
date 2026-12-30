@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+IFS=$'\n\t'
+BASE="$(dirname "$(dirname "$(readlink -f "$0")")")"
+. "$BASE/lib/common.sh"
+need_root
+printf '%-6s %-20s %-12s %s\n' TYPE NAME EXPIRES MULTI-LOGIN
+[[ -f "$APP_DIR/accounts" ]] && awk '{printf "%-6s %-20s %-12s %s\n",$1,$2,$3,$4}' "$APP_DIR/accounts"

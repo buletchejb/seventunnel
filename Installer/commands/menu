@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Dashboard + menu. No "set -e": a failed action must not close the menu.
+BASE="$(dirname "$(dirname "$(readlink -f "$0")")")"
+. "$BASE/lib/common.sh"
+. "$BASE/modules/limits.sh"
+[[ "$EUID" -eq 0 ]] || { echo "Run as root."; exit 1; }
+
+SERVICES="SSH:ssh Dropbear:dropbear SSL:stunnel4 SSH-WS:uvpn-ws OpenVPN:openvpn-server@server OVPN-SSL:openvpn-server@tunnel
+OVPN-WS:uvpn-ws-ovpn Xray:xray Hysteria2:hysteria-server ZIVPN:uvpn-zivpn WireGuard:wg-quick@wg0 SlowDNS:uvpn-dnstt Squid:squid"
+
+dashboard() {
+  local pair state n=0 name
+  clear 2>/dev/null
+  echo "=============================================="
+  echo "           UNIVERSAL VPN DASHBOARD"
+  echo "=============================================="
+  echo " IP     : $(cat "$APP_DIR/server_ip" 2>/dev/null)"
+  echo " OS     : $(. /etc/os-release; echo "$PRETTY_NAME")"
+  echo " Uptime : $(uptime -p 2>/dev/null)"
+  echo " Load   : $(cut -d' ' -f1-3 /proc/loadavg)"
+  echo " RAM    : $(free -h | awk '/^Mem:/{print $3" / "$2}')"
+  echo " Disk   : $(df -h / | awk 'NR==2{print $3" / "$2" ("$5")"}')"
+  echo "---------------- SERVICES --------------------"
+  for pair in $SERVICES; do
+    if systemctl is-active --quiet "${pair#*:}"; then state="${GREEN}ON ${NC}"; else state="${RED}OFF${NC}"; fi
+    printf ' %-10s %b   ' "${pair%%:*}" "$state"
+    n=$((n+1)); (( n % 2 == 0 )) && echo
+  done
+  (( n % 2 )) && echo
+  echo "---------------- ACCOUNTS --------------------"
+  for name in ssh ovpn xray hy2 zivpn trojan ss wg; do
+    printf ' %s: %s ' "$name" "$(awk -v t="$name" '$1==t{c++} END{print c+0}' "$APP_DIR/accounts" 2>/dev/null || echo 0)"
+  done
+  echo
+  echo "=============================================="
+}
+
+online_ssh() {
+  local name count
+  echo "SSH/Dropbear sessions (other protocols are not counted):"
+  for name in $(awk '$1=="ssh"{print $2}' "$APP_DIR/accounts" 2>/dev/null); do
+    count="$(session_pids "$name" | sort -u | grep -c .)"
+    (( count > 0 )) && echo "  $name: $count"
+  done
+}
+
+restart_all() {
+  local pair
+  for pair in $SERVICES; do
+    # Skip services that were never installed or enabled.
+    systemctl is-enabled --quiet "${pair#*:}" 2>/dev/null || continue
+    # SSH is left alone so your own session is not at risk.
+    [[ "${pair#*:}" == ssh ]] && continue
+    if systemctl restart "${pair#*:}"; then ok "${pair%%:*} restarted"; else err "${pair%%:*} failed"; fi
+  done
+}
+
+view_log() {
+  local m
+  ls /var/log/universal-vpn/ 2>/dev/null
+  read -r -p "Module name (e.g. xray): " m
+  [[ "$m" =~ ^[a-z0-9]+$ && -f "/var/log/universal-vpn/$m.log" ]] || { err "No such log."; return; }
+  tail -n 40 "/var/log/universal-vpn/$m.log"
+}
+
+trap 'echo' INT
+while true; do
+  dashboard
+  cat <<'EOF'
+ [1] Add account (ALL)    [9]  Add Xray
+ [2] Delete account (ALL) [10] Delete Xray
+ [3] Trial account        [11] Add Hysteria 2
+ [4] Renew account        [12] Delete Hysteria 2
+ [5] Add SSH              [13] List accounts
+ [6] Delete SSH           [14] Online SSH users
+ [7] Add OpenVPN          [15] Ports / status
+ [8] Delete OpenVPN       [16] Restart services
+                          [17] View install log
+ [0] Exit to shell        [18] Update download zip
+                          [21] Add ZIVPN
+                          [19] Setup Xray WebSocket
+                          [20] OpenVPN over SSH-WS (setup/test)
+                          [22] Delete ZIVPN
+                          [23] Add Trojan      [24] Delete Trojan
+                          [25] Add Shadowsocks [26] Delete Shadowsocks
+                          [27] Add WireGuard   [28] Delete WireGuard
+EOF
+  read -r -p "Choose: " choice || exit 0
+  case "$choice" in
+    1) add-all;;      2) del-all;;      3) add-trial;;   4) renew-account;;
+    5) add-ssh;;      6) del-ssh;;      7) add-ovpn;;    8) del-ovpn;;
+    9) add-xray;;     10) del-xray;;    11) add-hy2;;    12) del-hy2;;
+    13) list-accounts;; 14) online_ssh;; 15) vpn-status;; 16) restart_all;;
+    17) view_log;;    18) vpn-files;;    19) add-ws;;
+    20) add-sshws;;   21) add-zivpn;;  22) del-zivpn;;
+    23) add-trojan;; 24) del-trojan;; 25) add-ss;; 26) del-ss;; 27) add-wg;; 28) del-wg;;
+    0) echo "Type 'menu' to return."; exit 0;;
+    *) warn "Invalid choice.";;
+  esac
+  read -r -p "Press Enter to continue..." _
+done

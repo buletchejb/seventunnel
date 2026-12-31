@@ -8,31 +8,60 @@ BASE="$(dirname "$(dirname "$(readlink -f "$0")")")"
 SERVICES="SSH:ssh Dropbear:dropbear SSL:stunnel4 SSH-WS:uvpn-ws OpenVPN:openvpn-server@server OVPN-SSL:openvpn-server@tunnel
 OVPN-WS:uvpn-ws-ovpn Xray:xray Hysteria2:hysteria-server ZIVPN:uvpn-zivpn WireGuard:wg-quick@wg0 SlowDNS:uvpn-dnstt Squid:squid"
 
+# The menu follows the width of the terminal (a phone is only about 40-60 columns wide).
+COLS="$(tput cols 2>/dev/null || echo 80)"; [[ "$COLS" =~ ^[0-9]+$ ]] || COLS=80
+(( COLS >= 24 )) || COLS=24
+W=$(( COLS > 46 ? 46 : COLS - 1 ))
+line() { printf '%*s\n' "$W" '' | tr ' ' "$1"; }
+PER=2; (( COLS >= 46 )) || PER=1      # services per row
+
+ITEMS=("1|Add account (ALL)" "2|Delete account (ALL)" "3|Trial account" "4|Renew account" "5|Add SSH" "6|Delete SSH"
+  "7|Add OpenVPN" "8|Delete OpenVPN" "9|Add Xray" "10|Delete Xray" "11|Add Hysteria 2" "12|Delete Hysteria 2"
+  "13|List accounts" "14|Online SSH users" "15|Ports / status" "16|Restart services" "17|View install log"
+  "18|Update download zip" "19|Setup Xray WebSocket" "20|OpenVPN over SSH-WS (setup/test)" "21|Add ZIVPN" "22|Delete ZIVPN"
+  "23|Add Trojan" "24|Delete Trojan" "25|Add Shadowsocks" "26|Delete Shadowsocks" "27|Add WireGuard" "28|Delete WireGuard"
+  "0|Exit to shell")
+
+print_menu() {
+  local i half n=${#ITEMS[@]} l r
+  if (( COLS >= 76 )); then
+    half=$(( (n + 1) / 2 ))
+    for (( i = 0; i < half; i++ )); do
+      l="${ITEMS[i]}"; r="${ITEMS[i+half]:-}"
+      printf ' [%2s] %-34s' "${l%%|*}" "${l#*|}"
+      [[ -n "$r" ]] && printf ' [%2s] %s' "${r%%|*}" "${r#*|}"
+      echo
+    done
+  else
+    for l in "${ITEMS[@]}"; do printf ' [%s] %s\n' "${l%%|*}" "${l#*|}"; done
+  fi
+}
+
 dashboard() {
   local pair state n=0 name
   clear 2>/dev/null
-  echo "=============================================="
-  echo "           UNIVERSAL VPN DASHBOARD"
-  echo "=============================================="
+  line "="
+  echo "      UNIVERSAL VPN DASHBOARD"
+  line "="
   echo " IP     : $(cat "$APP_DIR/server_ip" 2>/dev/null)"
   echo " OS     : $(. /etc/os-release; echo "$PRETTY_NAME")"
   echo " Uptime : $(uptime -p 2>/dev/null)"
   echo " Load   : $(cut -d' ' -f1-3 /proc/loadavg)"
   echo " RAM    : $(free -h | awk '/^Mem:/{print $3" / "$2}')"
   echo " Disk   : $(df -h / | awk 'NR==2{print $3" / "$2" ("$5")"}')"
-  echo "---------------- SERVICES --------------------"
+  line "-"; echo " SERVICES"; line "-"
   for pair in $SERVICES; do
     if systemctl is-active --quiet "${pair#*:}"; then state="${GREEN}ON ${NC}"; else state="${RED}OFF${NC}"; fi
     printf ' %-10s %b   ' "${pair%%:*}" "$state"
-    n=$((n+1)); (( n % 2 == 0 )) && echo
+    n=$((n+1)); (( n % PER == 0 )) && echo
   done
-  (( n % 2 )) && echo
-  echo "---------------- ACCOUNTS --------------------"
+  (( n % PER )) && echo
+  line "-"; echo " ACCOUNTS"; line "-"
   for name in ssh ovpn xray hy2 zivpn trojan ss wg; do
     printf ' %s: %s ' "$name" "$(awk -v t="$name" '$1==t{c++} END{print c+0}' "$APP_DIR/accounts" 2>/dev/null || echo 0)"
   done
   echo
-  echo "=============================================="
+  line "="
 }
 
 online_ssh() {
@@ -66,25 +95,7 @@ view_log() {
 trap 'echo' INT
 while true; do
   dashboard
-  cat <<'EOF'
- [1] Add account (ALL)    [9]  Add Xray
- [2] Delete account (ALL) [10] Delete Xray
- [3] Trial account        [11] Add Hysteria 2
- [4] Renew account        [12] Delete Hysteria 2
- [5] Add SSH              [13] List accounts
- [6] Delete SSH           [14] Online SSH users
- [7] Add OpenVPN          [15] Ports / status
- [8] Delete OpenVPN       [16] Restart services
-                          [17] View install log
- [0] Exit to shell        [18] Update download zip
-                          [21] Add ZIVPN
-                          [19] Setup Xray WebSocket
-                          [20] OpenVPN over SSH-WS (setup/test)
-                          [22] Delete ZIVPN
-                          [23] Add Trojan      [24] Delete Trojan
-                          [25] Add Shadowsocks [26] Delete Shadowsocks
-                          [27] Add WireGuard   [28] Delete WireGuard
-EOF
+  print_menu
   read -r -p "Choose: " choice || exit 0
   case "$choice" in
     1) add-all;;      2) del-all;;      3) add-trial;;   4) renew-account;;

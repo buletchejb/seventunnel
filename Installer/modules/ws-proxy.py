@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """SSH over WebSocket-style HTTP Upgrade. Usage: ws-proxy.py LISTEN_PORT SSH_PORT
-HTTP Upgrade requests get '101' and then a raw byte stream; plain SSH passes straight through.
+HTTP Upgrade requests get '101', plain HTTP proxy requests (CONNECT / injected GET) get '200', then a raw byte stream;
+plain SSH passes straight through.
 The destination is always the local SSH server."""
 import asyncio, base64, hashlib, re, sys
 
@@ -35,8 +36,28 @@ async def handshake(reader, writer):
         head += more
     request, _, rest = head.partition(b"\r\n\r\n")
     if not re.search(rb"(?im)^upgrade:\s*websocket", request):
-        writer.write(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
-        return None
+        # Plain HTTP proxy style (CONNECT / injected GET payload): answer 200 and tunnel to the local SSH only.
+        # Anything that is not a well-formed request line is refused; the destination is never taken from the client.
+        line = request.split(b"\r\n", 1)[0]
+        if not re.match(rb"^[A-Z]{3,10} \S+ HTTP/1\.[01]$", line):
+            writer.write(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
+            return None
+        if line.startswith(b"CONNECT "):
+            writer.write(b"HTTP/1.1 200 Connection established\r\n\r\n")
+        else:
+            writer.write(b"HTTP/1.1 200 OK\r\n\r\n")
+        await writer.drain()
+        # extra injected requests sent back to back: skip them up to the SSH banner
+        while rest and b"SSH-" not in rest and re.match(rb"^[A-Z]{3,10} ", rest):
+            try:
+                more = await asyncio.wait_for(reader.read(4096), 2)
+            except asyncio.TimeoutError:
+                break
+            if not more:
+                return None
+            rest += more
+        start = rest.find(b"SSH-")
+        return rest[start:] if start >= 0 else b""
     reply = b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
     key = re.search(rb"(?im)^sec-websocket-key:\s*(\S+)", request)
     if key:

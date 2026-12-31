@@ -59,6 +59,7 @@ export_files() {
       line Stunnel stunnel4 "port $(conf_value accept /etc/stunnel/stunnel.conf)/tcp (SSH over TLS)"
       line WebSocket uvpn-ws "port $(awk '/^ExecStart=/{split($0,a," "); print a[3]}' /etc/systemd/system/uvpn-ws.service 2>/dev/null)/tcp (SSL WebSocket: same port as Stunnel)"
       line OpenVPN openvpn-server@server "port $(conf_value port "$OVPN_DIR/server.conf")/$(conf_value proto "$OVPN_DIR/server.conf")"
+      if [[ -f "$APP_DIR/ovpn_tcp_port" ]]; then line OVPN-TCP openvpn-server@tcp "port $(cat "$APP_DIR/ovpn_tcp_port")/tcp (*-tcp.ovpn)"; fi
       line OVPN-tunnel openvpn-server@tunnel "SSL port $(awk '/^\[ovpn\]/{f=1} f && $1=="accept"{print $3; exit}' /etc/stunnel/stunnel.conf 2>/dev/null)/tcp; SSH forward to 127.0.0.1:1195"
       line OVPN-WS uvpn-ws-ovpn "port $(cat "$APP_DIR/ovpn_ws_port" 2>/dev/null)/tcp; SSL: $(awk '/^\[ovpn-ws\]/{f=1} f && $1=="accept"{print $3; exit}' /etc/stunnel/stunnel.conf 2>/dev/null)/tcp"
       printf '%-12s %-9s %s\n' OVPN-SSH-WS "$({ systemctl is-active --quiet uvpn-ws && systemctl is-active --quiet openvpn-server@tunnel; } && echo ACTIVE || echo INACTIVE)" \
@@ -77,7 +78,7 @@ export_files() {
       fi
       if [[ -f "$APP_DIR/wg_port" ]]; then line WireGuard wg-quick@wg0 "UDP $(cat "$APP_DIR/wg_port")"; fi
       if [[ -f "$APP_DIR/udpgw_port" ]]; then line UDPGW uvpn-udpgw "127.0.0.1:$(cat "$APP_DIR/udpgw_port") (UDP gateway for SSH / ZIVPN clients)"; fi
-      line Squid squid "port $(conf_value http_port /etc/squid/squid.conf)/tcp (allowed IP only)"
+      line Squid squid "port $(conf_value http_port /etc/squid/squid.conf)/tcp (to this server only, unless SQUID_ALLOW)"
       line SlowDNS uvpn-dnstt "port 53/udp; NS: $(cat "$APP_DIR/dnstt/domain" 2>/dev/null); pubkey: $(cat "$APP_DIR/dnstt/server.pub" 2>/dev/null)"
       if [[ -f "$CLIENT_DIR/ssh-vpnuser.txt" ]]; then
         echo; echo "SSH ACCOUNT (OpenSSH, Dropbear, Stunnel)"; cat "$CLIENT_DIR/ssh-vpnuser.txt"

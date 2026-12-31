@@ -115,9 +115,10 @@ revoke_ovpn_client() {
   install -m 644 pki/crl.pem "$OVPN_DIR/crl.pem"
   grep -q '^crl-verify' "$OVPN_DIR/server.conf" || echo 'crl-verify crl.pem' >> "$OVPN_DIR/server.conf"
   chmod 755 "$OVPN_DIR"
-  rm -f "$CLIENT_DIR/$name.ovpn" "$CLIENT_DIR/$name-tunnel.ovpn" "$CLIENT_DIR/$name-ws.ovpn"
+  rm -f "$CLIENT_DIR/$name.ovpn" "$CLIENT_DIR/$name-tunnel.ovpn" "$CLIENT_DIR/$name-ws.ovpn" "$CLIENT_DIR/$name-tcp.ovpn"
   systemctl restart openvpn-server@server
   if [[ -f "$OVPN_DIR/tunnel.conf" ]]; then systemctl restart openvpn-server@tunnel; fi
+  if [[ -f "$OVPN_DIR/tcp.conf" ]]; then systemctl restart openvpn-server@tcp; fi
   forget ovpn "$name"
   ok "Client $name revoked."
 }

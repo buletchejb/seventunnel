@@ -29,6 +29,8 @@ async def handshake(reader, writer):
         return None
     if b"SSH-".startswith(head[:4]):
         return head
+    if head[0] == 0:
+        return head  # raw OpenVPN over TCP (2-byte length prefix), no HTTP payload in front
     while b"\r\n\r\n" not in head:
         more = await asyncio.wait_for(reader.read(4096), 10)
         if not more or len(head) > 16384:

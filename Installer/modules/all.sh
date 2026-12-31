@@ -29,7 +29,7 @@ add_all() {
   has zip || apt_install zip
   install -d -m 700 "$USER_ZIPS"
   dir="$(mktemp -d)"
-  for t in "$name.ovpn" "$name-tunnel.ovpn" "$name-ws.ovpn" "xray-$name.txt" "xrayws-$name.txt" "xraywss-$name.txt" "hy2-$name.txt" "zivpn-$name.txt" "trojan-$name.txt" "ss-$name.txt" "wg-$name.conf"; do
+  for t in "$name.ovpn" "$name-tunnel.ovpn" "$name-ws.ovpn" "$name-tcp.ovpn" "xray-$name.txt" "xrayws-$name.txt" "xraywss-$name.txt" "hy2-$name.txt" "zivpn-$name.txt" "trojan-$name.txt" "ss-$name.txt" "wg-$name.conf"; do
     if [[ -f "$CLIENT_DIR/$t" ]]; then cp "$CLIENT_DIR/$t" "$dir/"; fi
   done
   {

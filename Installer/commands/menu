@@ -7,7 +7,7 @@ BASE="$(dirname "$(dirname "$(readlink -f "$0")")")"
 [[ "$EUID" -eq 0 ]] || { echo "Run as root."; exit 1; }
 
 SERVICES="SSH:ssh Dropbear:dropbear SSL:stunnel4 SSH-WS:uvpn-ws OpenVPN:openvpn-server@server OVPN-SSL:openvpn-server@tunnel
-OVPN-WS:uvpn-ws-ovpn Xray:xray Hysteria2:hysteria-server ZIVPN:uvpn-zivpn WireGuard:wg-quick@wg0 SlowDNS:uvpn-dnstt Squid:squid UDPGW:uvpn-udpgw"
+OVPN-WS:uvpn-ws-ovpn Xray:xray Hysteria2:hysteria-server ZIVPN:uvpn-zivpn WireGuard:wg-quick@wg0 SlowDNS:uvpn-dnstt Squid:squid UDPGW:uvpn-udpgw OVPN-TCP:openvpn-server@tcp"
 
 # The menu follows the width of the terminal (a phone is only about 40-60 columns wide).
 COLS="$(tput cols 2>/dev/null || echo 80)"; [[ "$COLS" =~ ^[0-9]+$ ]] || COLS=80

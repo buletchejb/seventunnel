@@ -11,7 +11,7 @@ fi
 
 echo "== Stopping services"
 units=(uvpn-limits.timer uvpn-limits.service uvpn-ws uvpn-ws-ovpn uvpn-dnstt uvpn-zivpn uvpn-zivpn-nat uvpn-udpgw
-  openvpn-server@server openvpn-server@tunnel wg-quick@wg0 xray hysteria-server stunnel4 dropbear squid)
+  openvpn-server@server openvpn-server@tunnel openvpn-server@tcp wg-quick@wg0 xray hysteria-server stunnel4 dropbear squid)
 for f in /etc/systemd/system/uvpn-nat-*.service; do [[ -e "$f" ]] && units+=("${f##*/}"); done
 for u in "${units[@]}"; do systemctl disable --now "$u" >/dev/null 2>&1; done
 

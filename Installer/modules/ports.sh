@@ -9,6 +9,7 @@ port_list() {
   awk '/^\[/{s=substr($0,2,length($0)-2)} $1=="accept"{n=split($3,a,":"); print "SSL-" s, a[n], "tcp"}' /etc/stunnel/stunnel.conf 2>/dev/null
   v="$(awk '/^ExecStart=/{print $(NF-1)}' /etc/systemd/system/uvpn-ws.service 2>/dev/null)"; [[ -z "$v" ]] || echo "SSH-WS $v tcp"
   awk '$1=="port"{p=$2} $1=="proto"{q=$2} END{if(p) print "OVPN", p, (q ~ /^udp/ ? "udp" : "tcp")}' "$OVPN_DIR/server.conf" 2>/dev/null
+  v="$(cat "$APP_DIR/ovpn_tcp_port" 2>/dev/null)"; [[ -z "$v" ]] || echo "OVPN-TCP $v tcp"
   v="$(cat "$APP_DIR/ovpn_ws_port" 2>/dev/null)"; [[ -z "$v" ]] || echo "OVPN-WS $v tcp"
   # Xray inbounds reachable from outside (localhost ones sit behind stunnel, listed above).
   jq -r '.inbounds[]? | select(.listen != "127.0.0.1") | "\(.tag // "Xray") \(.port) tcp"' "$XRAY_CONF" 2>/dev/null

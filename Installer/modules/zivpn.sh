@@ -23,7 +23,8 @@ ziv_write_config() {
 }
 
 install_zivpn() {
-  local port range obfs asset url p lo hi busy=""
+  local port range obfs asset url p lo hi excluded
+  local -a busy=()
   port="$(ask 'ZIVPN server UDP port (the range below is redirected here)' "${ZIV_PORT:-$(cat "$APP_DIR/ziv_port" 2>/dev/null || echo 5667)}")"
   valid_port "$port" || { err "Invalid port."; return 1; }
   range="$(ask 'ZIVPN UDP port range for the clients (a-b)' "${ZIV_RANGE:-$(cat "$APP_DIR/ziv_range" 2>/dev/null || echo 6000-19999)}")"
@@ -32,13 +33,13 @@ install_zivpn() {
   valid_port "$lo" && valid_port "$hi" && (( lo < hi )) || { err "Invalid range."; return 1; }
   obfs="$(ask 'ZIVPN obfuscation word' "${ZIV_OBFS:-$(cat "$APP_DIR/ziv_obfs" 2>/dev/null || echo zivpn)}")"
   [[ "$obfs" =~ ^[A-Za-z0-9_.-]{1,32}$ ]] || { err "Obfuscation: letters, digits, . _ - (max 32)."; return 1; }
-  # The redirect hijacks every UDP port in the range, so no other UDP service may listen inside it.
+  # Other UDP services inside the range (e.g. Shadowsocks on 8388) are excluded from the redirect, so they keep working.
   while read -r p; do
-    (( p >= lo && p <= hi && p != port )) && busy+=" $p"
+    (( p >= lo && p <= hi && p != port )) && busy+=("$p")
   done < <(ss -H -lnu | awk '{n=split($4,a,":"); print a[n]}' | sort -un)
-  if [[ -n "$busy" ]]; then
-    warn "These UDP ports are in use inside $range:$busy - they would be redirected to ZIVPN."
-    confirm "Continue anyway?" || return 1
+  excluded="$(printf ' %s' "${busy[@]}")"
+  if (( ${#busy[@]} )); then
+    warn "UDP ports already in use inside $range are left out of the redirect:$excluded"
   fi
   port_free "$port" udp zivpn-hyster
 
@@ -90,9 +91,13 @@ UNIT
   # UDP port range -> server port, restored at boot.
   cat > /usr/local/sbin/uvpn-zivpn-nat <<'SCRIPT'
 #!/bin/sh
-# usage: uvpn-zivpn-nat LO:HI PORT
+# usage: uvpn-zivpn-nat LO:HI PORT [EXCLUDED_PORT...]
 set -e
-iptables -t nat -C PREROUTING -p udp --dport "$1" -j REDIRECT --to-ports "$2" 2>/dev/null || iptables -t nat -A PREROUTING -p udp --dport "$1" -j REDIRECT --to-ports "$2"
+range="$1"; port="$2"; shift 2
+for p in "$@"; do
+  iptables -t nat -C PREROUTING -p udp --dport "$p" -j ACCEPT 2>/dev/null || iptables -t nat -I PREROUTING -p udp --dport "$p" -j ACCEPT
+done
+iptables -t nat -C PREROUTING -p udp --dport "$range" -j REDIRECT --to-ports "$port" 2>/dev/null || iptables -t nat -A PREROUTING -p udp --dport "$range" -j REDIRECT --to-ports "$port"
 SCRIPT
   chmod 755 /usr/local/sbin/uvpn-zivpn-nat
   cat > /etc/systemd/system/uvpn-zivpn-nat.service <<UNIT
@@ -103,7 +108,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/uvpn-zivpn-nat ${lo}:${hi} $port
+ExecStart=/usr/local/sbin/uvpn-zivpn-nat ${lo}:${hi} $port$excluded
 RemainAfterExit=yes
 
 [Install]

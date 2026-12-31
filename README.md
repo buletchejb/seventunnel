@@ -8,12 +8,6 @@ Shadowsocks, WireGuard, Hysteria2, ZIVPN, SlowDNS (dnstt) and Squid on a fresh D
 ```
 wget -O setup.sh https://raw.githubusercontent.com/buletchejb/seventunnel/main/setup.sh && chmod +x setup.sh && ./setup.sh
 ```
-,,,,,,
-uninstall
-
-
-wget -O uninstall.sh https://raw.githubusercontent.com/buletchejb/seventunnel/main/uninstall.sh && chmod +x uninstall.sh && ./uninstall.sh
-,,,,,,,,,
 
 Not root? Put `sudo` before `./setup.sh`.
 With SlowDNS: `DNSTT_DOMAIN=ns.example.com ./setup.sh`

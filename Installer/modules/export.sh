@@ -76,6 +76,7 @@ export_files() {
         line Shadowsocks xray "TCP/UDP $(jq -r '.inbounds[] | select(.tag=="ss") | .port' "$XRAY_CONF"), WebSocket $(jq -r '.inbounds[] | select(.tag=="ss-ws") | .port' "$XRAY_CONF"), SSL WS $(stunnel_accept ss-wss)"
       fi
       if [[ -f "$APP_DIR/wg_port" ]]; then line WireGuard wg-quick@wg0 "UDP $(cat "$APP_DIR/wg_port")"; fi
+      if [[ -f "$APP_DIR/udpgw_port" ]]; then line UDPGW uvpn-udpgw "127.0.0.1:$(cat "$APP_DIR/udpgw_port") (UDP gateway for SSH / ZIVPN clients)"; fi
       line Squid squid "port $(conf_value http_port /etc/squid/squid.conf)/tcp (allowed IP only)"
       line SlowDNS uvpn-dnstt "port 53/udp; NS: $(cat "$APP_DIR/dnstt/domain" 2>/dev/null); pubkey: $(cat "$APP_DIR/dnstt/server.pub" 2>/dev/null)"
       if [[ -f "$CLIENT_DIR/ssh-vpnuser.txt" ]]; then

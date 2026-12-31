@@ -47,7 +47,7 @@ install_xrayws() {
   fi
 
   # links for the clients that already exist
-  while read -r name id; do
+  while IFS=' ' read -r name id; do
     [[ -n "$name" && -n "$id" ]] || continue
     xrayws_write_links "$name" "$id" >/dev/null
   done < <(jq -r '.inbounds[0].settings.clients[]? | "\(.email) \(.id)"' "$XRAY_CONF")

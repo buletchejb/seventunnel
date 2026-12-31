@@ -11,7 +11,7 @@ wg_write_config() {
   tmp="$(mktemp)"
   {
     printf '[Interface]\nAddress = %s/24\nListenPort = %s\nPrivateKey = %s\n' "$(cat "$APP_DIR/wg_server_ip")" "$port" "$(cat "$WG_DIR/server.key")"
-    while read -r name pub psk ip; do
+    while IFS=' ' read -r name pub psk ip; do
       [[ -n "$name" ]] || continue
       printf '\n# %s\n[Peer]\nPublicKey = %s\nPresharedKey = %s\nAllowedIPs = %s/32\n' "$name" "$pub" "$psk" "$ip"
     done < "$APP_DIR/wg_users"
@@ -23,6 +23,18 @@ wg_write_config() {
   else
     systemctl restart wg-quick@wg0
   fi
+}
+
+# Drop peers left by a failed "add" (no client file and no account record).
+wg_prune_unfinished() {
+  local name rest
+  while IFS=' ' read -r -u 3 name rest; do
+    [[ -n "$name" ]] || continue
+    [[ -f "$CLIENT_DIR/wg-$name.conf" ]] && continue
+    grep -q "^wg $name " "$APP_DIR/accounts" 2>/dev/null && continue
+    sed -i "/^$name /d" "$APP_DIR/wg_users"
+    warn "Removed unfinished WireGuard client: $name"
+  done 3< <(cat "$APP_DIR/wg_users")
 }
 
 install_wireguard() {
@@ -42,6 +54,7 @@ install_wireguard() {
   echo "$base.1" > "$APP_DIR/wg_server_ip"
   echo "$base.0/24" > "$APP_DIR/wg_net"
   touch "$APP_DIR/wg_users"; chmod 600 "$APP_DIR/wg_users"
+  wg_prune_unfinished
   systemctl enable wg-quick@wg0
   wg_write_config
   enable_nat "$base.0/24"

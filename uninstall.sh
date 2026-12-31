@@ -10,7 +10,7 @@ if [[ "${1:-}" != -y ]]; then
 fi
 
 echo "== Stopping services"
-units=(uvpn-limits.timer uvpn-limits.service uvpn-ws uvpn-ws-ovpn uvpn-dnstt uvpn-zivpn uvpn-zivpn-nat
+units=(uvpn-limits.timer uvpn-limits.service uvpn-ws uvpn-ws-ovpn uvpn-dnstt uvpn-zivpn uvpn-zivpn-nat uvpn-udpgw
   openvpn-server@server openvpn-server@tunnel wg-quick@wg0 xray hysteria-server stunnel4 dropbear squid)
 for f in /etc/systemd/system/uvpn-nat-*.service; do [[ -e "$f" ]] && units+=("${f##*/}"); done
 for u in "${units[@]}"; do systemctl disable --now "$u" >/dev/null 2>&1; done
@@ -37,7 +37,7 @@ done
 rm -rf /usr/local/lib/universal-vpn /usr/local/lib/uvpn-ws /etc/universal-vpn \
   /etc/openvpn /etc/stunnel /etc/wireguard /etc/hysteria /etc/zivpn /etc/squid /etc/default/dropbear /etc/dropbear \
   /usr/local/etc/xray /usr/local/share/xray /var/log/xray /var/lib/xray /var/lib/hysteria /var/log/squid \
-  /usr/local/bin/xray /usr/local/bin/hysteria /usr/local/bin/zivpn-hysteria /usr/local/bin/dnstt-server \
+  /usr/local/bin/xray /usr/local/bin/hysteria /usr/local/bin/zivpn-hysteria /usr/local/bin/dnstt-server /usr/local/bin/badvpn-udpgw \
   /usr/local/sbin/uvpn-nat /usr/local/sbin/uvpn-zivpn-nat \
   /etc/systemd/system/uvpn-* /etc/systemd/system/xray* /etc/systemd/system/hysteria-* /etc/systemd/system/stunnel4.service \
   /etc/profile.d/uvpn-menu.sh /etc/sysctl.d/99-universal-vpn.conf \

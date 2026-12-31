@@ -48,12 +48,14 @@ FILES=(
   Installer/modules/ovpnsshws.sh
   Installer/modules/ovpntunnel.sh
   Installer/modules/ovpnws.sh
+  Installer/modules/ports.sh
   Installer/modules/shadowsocks.sh
   Installer/modules/squid.sh
   Installer/modules/ssh.sh
   Installer/modules/stunnel.sh
   Installer/modules/trial.sh
   Installer/modules/trojan.sh
+  Installer/modules/udpgw.sh
   Installer/modules/websocket.sh
   Installer/modules/wireguard.sh
   Installer/modules/ws-proxy.py

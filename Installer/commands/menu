@@ -3,10 +3,11 @@
 BASE="$(dirname "$(dirname "$(readlink -f "$0")")")"
 . "$BASE/lib/common.sh"
 . "$BASE/modules/limits.sh"
+. "$BASE/modules/ports.sh"
 [[ "$EUID" -eq 0 ]] || { echo "Run as root."; exit 1; }
 
 SERVICES="SSH:ssh Dropbear:dropbear SSL:stunnel4 SSH-WS:uvpn-ws OpenVPN:openvpn-server@server OVPN-SSL:openvpn-server@tunnel
-OVPN-WS:uvpn-ws-ovpn Xray:xray Hysteria2:hysteria-server ZIVPN:uvpn-zivpn WireGuard:wg-quick@wg0 SlowDNS:uvpn-dnstt Squid:squid"
+OVPN-WS:uvpn-ws-ovpn Xray:xray Hysteria2:hysteria-server ZIVPN:uvpn-zivpn WireGuard:wg-quick@wg0 SlowDNS:uvpn-dnstt Squid:squid UDPGW:uvpn-udpgw"
 
 # The menu follows the width of the terminal (a phone is only about 40-60 columns wide).
 COLS="$(tput cols 2>/dev/null || echo 80)"; [[ "$COLS" =~ ^[0-9]+$ ]] || COLS=80
@@ -56,6 +57,8 @@ dashboard() {
     n=$((n+1)); (( n % PER == 0 )) && echo
   done
   (( n % PER )) && echo
+  line "-"; echo " PORTS (u = UDP)"; line "-"
+  show_ports "$PER"
   line "-"; echo " ACCOUNTS"; line "-"
   for name in ssh ovpn xray hy2 zivpn trojan ss wg; do
     printf ' %s: %s ' "$name" "$(awk -v t="$name" '$1==t{c++} END{print c+0}' "$APP_DIR/accounts" 2>/dev/null || echo 0)"

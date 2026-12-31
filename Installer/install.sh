@@ -30,14 +30,14 @@ done
 LOG_DIR=/var/log/universal-vpn
 install -d -m 700 "$LOG_DIR"
 declare -A SERVICE=([ssh]=ssh [websocket]=uvpn-ws [ovpntunnel]=openvpn-server@tunnel [ovpnws]=uvpn-ws-ovpn [dropbear]=dropbear [openvpn]=openvpn-server@server [stunnel]=stunnel4
-  [xray]=xray [xrayws]=xray [hysteria2]=hysteria-server [zivpn]=uvpn-zivpn [trojan]=xray [shadowsocks]=xray [wireguard]=wg-quick@wg0 [dnstt]=uvpn-dnstt [squid]=squid)
+  [xray]=xray [xrayws]=xray [hysteria2]=hysteria-server [zivpn]=uvpn-zivpn [trojan]=xray [shadowsocks]=xray [wireguard]=wg-quick@wg0 [dnstt]=uvpn-dnstt [squid]=squid [udpgw]=uvpn-udpgw)
 
 cat > /etc/profile.d/uvpn-menu.sh <<'EOF'
 case $- in *i*) if [ "$(id -u)" = 0 ] && [ -t 0 ] && [ -x /usr/local/bin/menu ]; then /usr/local/bin/menu; fi;; esac
 EOF
 
 failed=""
-for m in ssh dropbear openvpn stunnel websocket ovpntunnel ovpnws xray xrayws trojan shadowsocks wireguard hysteria2 zivpn dnstt squid; do
+for m in ssh dropbear openvpn stunnel websocket ovpntunnel ovpnws xray xrayws trojan shadowsocks wireguard hysteria2 zivpn dnstt squid udpgw; do
   fn="install_$m"
   mlog="$LOG_DIR/$m.log"
   : > "$mlog"; chmod 600 "$mlog"

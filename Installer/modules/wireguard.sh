@@ -43,7 +43,8 @@ install_wireguard() {
   valid_port "$port" || { err "Invalid port."; return 1; }
   [[ "$WG_NET" =~ ^([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})\.0/24$ ]] || { err "WG_NET must look like 10.9.0.0/24."; return 1; }
   base="${BASH_REMATCH[1]}"
-  port_free "$port" udp wg
+  # Kernel WireGuard's socket has no process name, so on a re-run recognise our own wg0 here.
+  [[ "$(wg show wg0 listen-port 2>/dev/null)" == "$port" ]] || port_free "$port" udp wg
   apt_install wireguard wireguard-tools iptables
   install -d -m 700 "$WG_DIR"
   if [[ ! -f "$WG_DIR/server.key" ]]; then

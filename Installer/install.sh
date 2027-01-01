@@ -65,6 +65,7 @@ done
 
 AUTO=0
 run install_timer || failed+=" timer"
+run install_banner || failed+=" banner"
 first_accounts
 run check_ovpn_sshws || warn "OpenVPN over SSH WebSocket is not fully ready (see above). Fix it, then run: vpn-sshws"
 run export_files || failed+=" export"

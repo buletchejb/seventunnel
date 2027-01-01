@@ -37,7 +37,7 @@ done
 rm -rf /usr/local/lib/universal-vpn /usr/local/lib/uvpn-ws /etc/universal-vpn \
   /etc/openvpn /etc/stunnel /etc/wireguard /etc/hysteria /etc/zivpn /etc/squid /etc/default/dropbear /etc/dropbear \
   /usr/local/etc/xray /usr/local/share/xray /var/log/xray /var/lib/xray /var/lib/hysteria /var/log/squid \
-  /usr/local/bin/xray /usr/local/bin/hysteria /usr/local/bin/zivpn-hysteria /usr/local/bin/dnstt-server /usr/local/bin/badvpn-udpgw \
+  /usr/local/bin/xray /usr/local/bin/hysteria /usr/local/bin/zivpn-hysteria /usr/local/bin/dnstt-server /usr/local/bin/badvpn-udpgw /etc/seventunnel-banner.html /etc/ssh/sshd_config.d/99-seventunnel.conf \
   /usr/local/sbin/uvpn-nat /usr/local/sbin/uvpn-zivpn-nat \
   /etc/systemd/system/uvpn-* /etc/systemd/system/xray* /etc/systemd/system/hysteria-* /etc/systemd/system/stunnel4.service \
   /etc/profile.d/uvpn-menu.sh /etc/sysctl.d/99-universal-vpn.conf \

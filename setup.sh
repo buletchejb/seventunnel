@@ -39,6 +39,7 @@ FILES=(
   Installer/lib/cert.vars
   Installer/lib/common.sh
   Installer/modules/all.sh
+  Installer/modules/banner.sh
   Installer/modules/dnstt.sh
   Installer/modules/dropbear.sh
   Installer/modules/export.sh

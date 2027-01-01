@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-set -Eeuo pipefail
-IFS=$'\n\t'
-BASE="$(dirname "$(dirname "$(readlink -f "$0")")")"
-. "$BASE/lib/common.sh"
-for f in "$BASE"/modules/*.sh; do . "$f"; done
-init_command
-add_all
